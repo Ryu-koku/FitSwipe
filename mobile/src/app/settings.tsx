@@ -1,5 +1,6 @@
 import { canAddCustomExercise } from '../premium';
 import { usePremium } from '../premium-context';
+import { purchaseUnavailableReason } from '../purchases';
 import { LegalLinks } from '../components/LegalLinks';
 import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, Linking, Platform, Pressable, Text, View } from 'react-native';
@@ -78,11 +79,11 @@ export default function SettingsScreen() {
           <SettingsRow label="種目管理" onPress={() => setPage('exercises')} />
           <SettingsRow label="体重・体脂肪率" onPress={() => setPage('body')} />
         </SettingsSection>
-        <SettingsSection title={`プラン：${plan.premium ? 'プレミアム' : '無料'}`}>
+        {!purchaseUnavailableReason && <SettingsSection title={`プラン：${plan.premium ? 'プレミアム' : '無料'}`}>
           <SettingsRow label="プレミアムに登録" onPress={() => plan.openPaywall()} />
           <SettingsRow label="購入を復元" disabled={plan.busy} onPress={() => { void plan.restore(); }} />
           <SettingsRow label="サブスクリプションを管理" disabled={transferBusy} onPress={() => { void transfer(() => Linking.openURL(Platform.OS === 'ios' ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions')); }} />
-        </SettingsSection>
+        </SettingsSection>}
         {plan.error && <Text accessibilityRole="alert" style={styles.body}>{plan.error}</Text>}
         <SettingsSection title="データの書き出し・取り込み">
           <SettingsRow label="データを書き出す（JSON）" description="記録・種目・プリセット・体組成・設定を書き出します。ログイン情報とルーム情報は含めません。" disabled={transferBusy} onPress={() => void transfer(() => shareTextFile('fitswipe-backup', 'json', exportBackup(state)))} />

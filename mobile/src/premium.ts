@@ -5,6 +5,10 @@ export const FREE_PRESET_LIMIT = 3;
 export const FREE_CUSTOM_EXERCISE_LIMIT = 3;
 export const FREE_OWNED_ROOM_LIMIT = 2;
 
+export function effectivePremium(premium: boolean, purchaseUnavailableReason?: string) {
+  return premium || !!purchaseUnavailableReason;
+}
+
 export function canAddPreset(state: Pick<AppState, 'presets'>, premium: boolean) {
   return premium || state.presets.length < FREE_PRESET_LIMIT;
 }
