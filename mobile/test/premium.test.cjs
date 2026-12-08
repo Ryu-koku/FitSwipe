@@ -1,6 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { canAddPreset, canAddCustomExercise, canCreateRoom } = require('../src/premium.ts');
+const { canAddPreset, canAddCustomExercise, canCreateRoom, effectivePremium } = require('../src/premium.ts');
+test('unavailable purchases remove limits; available purchases keep free limits', () => {
+  const presets = { presets: Array(3).fill({}) };
+  const exercises = { exercises: Array(3).fill({ custom: true, archived: false }) };
+  const rooms = Array(2).fill({ ownerId: 'me' });
+  for (const [reason, allowed] of [['ストアでの購入は準備中です。', true], [undefined, false]]) {
+    const premium = effectivePremium(false, reason);
+    assert.equal(canAddPreset(presets, premium), allowed);
+    assert.equal(canAddCustomExercise(exercises, premium), allowed);
+    assert.equal(canCreateRoom(rooms, 'me', premium), allowed);
+  }
+});
 const { seedState } = require('../src/logic.ts');
 const { exportBackup, parseBackup, restoreBackup } = require('../src/backup.ts');
 const { randomUUID } = require('node:crypto');

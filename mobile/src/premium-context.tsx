@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CustomerInfo } from 'react-native-purchases';
 import { useApp } from './context';
 import { hasPremium, initializePurchases, premiumPackages, premiumOverride, purchasePremium, purchaseUnavailableReason, restorePurchases, subscribePurchases } from './purchases';
-import { defaultPremiumPlan, packageForPlan, visiblePremiumPlans, freeTrialForProduct, type FreeTrial, type PremiumPackages, type PremiumPlan } from './premium';
+import { defaultPremiumPlan, effectivePremium, packageForPlan, visiblePremiumPlans, freeTrialForProduct, type FreeTrial, type PremiumPackages, type PremiumPlan } from './premium';
 import { Paywall } from './components/Paywall';
 
 type PremiumValue = {
@@ -106,7 +106,7 @@ export function PremiumProvider({ children }: PropsWithChildren) {
   const monthlyPrice = (initialized ? packages.monthly?.product.priceString : undefined) ?? '月額300円';
   const lifetimePrice = (initialized ? packages.lifetime?.product.priceString : undefined) ?? '3,000円';
   const value: PremiumValue = {
-    premium: premiumOverride || (snapshot.identityId === identityId && snapshot.premium),
+    premium: effectivePremium(premiumOverride || (snapshot.identityId === identityId && snapshot.premium), purchaseUnavailableReason),
     busy,
     freeTrial: plan === 'monthly' && initialized && !purchaseUnavailableReason && !premiumOverride ? freeTrialForProduct(item?.product, Platform.OS) : undefined,
     price: plan === 'monthly' ? monthlyPrice : lifetimePrice,
@@ -114,7 +114,7 @@ export function PremiumProvider({ children }: PropsWithChildren) {
     plans: visiblePremiumPlans(packages, initialized && !purchaseUnavailableReason),
     unavailableReason: purchaseUnavailableReason ?? (!initialized ? '購入状態を確認中です。' : !item ? 'このプランは準備中です。' : undefined),
     error,
-    openPaywall: reason => { setError(undefined); setPaywall({ reason }); },
+    openPaywall: reason => { if (purchaseUnavailableReason) return; setError(undefined); setPaywall({ reason }); },
     purchase: () => run(async () => {
       await initializePurchases(identityId);
       if (!item) throw new Error('このプランは準備中です。');
@@ -122,7 +122,7 @@ export function PremiumProvider({ children }: PropsWithChildren) {
     }),
     restore: () => run(async () => { await initializePurchases(identityId); return restorePurchases(); }),
   };
-  return <Context.Provider value={value}>{children}{paywall && <Paywall reason={paywall.reason} onClose={() => setPaywall(undefined)} />}</Context.Provider>;
+  return <Context.Provider value={value}>{children}{!purchaseUnavailableReason && paywall && <Paywall reason={paywall.reason} onClose={() => setPaywall(undefined)} />}</Context.Provider>;
 }
 export function usePremium() {
   const value = useContext(Context);
